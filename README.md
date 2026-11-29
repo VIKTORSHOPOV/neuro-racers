@@ -31,7 +31,7 @@ Each car perceives its surroundings using **5 LIDAR distance rays** cast across 
 | `4` | **Right side** LIDAR | $+68^\circ$ | $d / 165.0\text{ px}$ |
 | `5` | **Speed** telemetry | $[25, 140]\text{ px/s}$ | $v / 245.0$ |
 
-![3D Vehicle Sensor & Control Schematic](assets/sensor_rig.png)
+
 
 ### 2. Feedforward Multilayer Perceptron (`6 -> 6 -> 2`)
 Every agent runs an independent feedforward neural network (`MLPBrain`) with **56 trainable parameters** ($(6 \times 6 + 6) + (6 \times 2 + 2)$) and zero-centered $\tanh$ activations:
