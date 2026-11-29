@@ -14,7 +14,7 @@ cd neuro-racers
 pip install -r requirements.txt
 python neuro_racers.py
 ```
-
+![Alt text](assets/image.jpeg)
 ---
 
 ## Machine Learning Architecture
