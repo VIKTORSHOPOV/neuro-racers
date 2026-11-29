@@ -942,7 +942,7 @@ def main():
                 elif event.key == pygame.K_3:
                     speed_mult = 16
                 elif event.key == pygame.K_9:
-                    speed_mult = 250
+                    speed_mult = 100
                 elif event.key == pygame.K_r:
                     start_fresh_run()
                 elif event.key == pygame.K_o:
