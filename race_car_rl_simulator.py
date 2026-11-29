@@ -250,7 +250,8 @@ class CircuitTrack:
             idx = int(idx) % self.n_pts
             pos = self.centerline[idx] + self.normals[idx] * (lat_ratio * self.half_width)
             self.obstacles.append((float(pos[0]), float(pos[1]), float(rad)))
-        self._grids_ready = False
+        if self._grids_ready:
+            self.rebuild_obstacle_mask()
 
     def recompute_geometry(self, randomize_obs=False):
         self.centerline = catmull_rom_closed(self.control_pts, samples_per_seg=45)
@@ -479,7 +480,7 @@ class NeuroRacersSim:
             self.leader_ray_hits.append((hx, hy, d < self.max_ray_dist * 0.96))
         return dists
 
-    def step(self):
+    def step(self, update_leader=True):
         if not np.any(self.alive) or self.gen_time >= self.max_gen_time:
             self._evolve_next_generation()
             return
@@ -540,7 +541,8 @@ class NeuroRacersSim:
             if len(self.trails[i]) == 0 or math.hypot(self.x[i] - self.trails[i][-1][0], self.y[i] - self.trails[i][-1][1]) > 5.0:
                 self.trails[i].append((float(self.x[i]), float(self.y[i])))
 
-        self._update_sensors_and_leader()
+        if update_leader:
+            self._update_sensors_and_leader()
 
     def _evolve_next_generation(self):
         fitness = np.maximum(0.0, self.best_car_laps)
@@ -939,6 +941,8 @@ def main():
                     speed_mult = 4
                 elif event.key == pygame.K_3:
                     speed_mult = 16
+                elif event.key == pygame.K_9:
+                    speed_mult = 250
                 elif event.key == pygame.K_r:
                     start_fresh_run()
                 elif event.key == pygame.K_o:
@@ -1057,9 +1061,12 @@ def main():
                     sim.reset_generation(first=False)
 
         if not paused and dragging_ctrl_idx is None and dragging_obs_idx is None and not show_results:
-            for _ in range(speed_mult):
-                sim.step()
+            for step_i in range(speed_mult):
+                is_last = step_i == speed_mult - 1
+                sim.step(update_leader=is_last)
                 if sim.generation > sim.max_generations and not results_dismissed:
+                    if not is_last:
+                        sim._update_sensors_and_leader()
                     show_results = True
                     paused = True
                     break
@@ -1220,8 +1227,13 @@ def main():
         best_now = float(np.max(sim.best_car_laps))
         rec_str = f"{sim.lap_record:.1f} s" if sim.lap_record is not None else "—"
 
+        gen_str = (
+            f"{sim.max_generations} / {sim.max_generations}"
+            if show_results
+            else (f"{sim.generation} / {sim.max_generations}" if sim.generation <= sim.max_generations else f"{sim.generation} (cont.)")
+        )
         kpi_data = [
-            ("GENERATION", f"{sim.generation} / {sim.max_generations}", TEXT_PRIMARY),
+            ("GENERATION", gen_str, TEXT_PRIMARY),
             ("ALIVE", f"{alive_count} / {sim.pop_size}", CYAN),
             ("BEST · THIS GEN", f"{best_now:.2f} laps", GOLD),
             ("LAP RECORD", rec_str, TEXT_PRIMARY),
@@ -1371,13 +1383,14 @@ def main():
         s_rect = buttons["Speed slider"]
         draw_rounded_card(screen, s_rect, bg=CARD_BG, border=CARD_BORDER, radius=8)
         screen.blit(f_tiny.render("SPEED", True, TEXT_SECONDARY), (s_rect.x + 12, s_rect.y + 6))
-        spd_lbl = f_label.render(f"{speed_mult}x", True, CYAN if not paused else TEXT_SECONDARY)
+        spd_col = GOLD if speed_mult > SPEED_MAX and not paused else (CYAN if not paused else TEXT_SECONDARY)
+        spd_lbl = f_label.render(f"{speed_mult}x", True, spd_col)
         screen.blit(spd_lbl, (s_rect.right - spd_lbl.get_width() - 12, s_rect.y + 5))
 
         sx_a, sx_b = slider_track_bounds(s_rect)
         sy_rail = s_rect.bottom - 13
         pygame.draw.rect(screen, GRID_LINE, (sx_a, sy_rail - 3, sx_b - sx_a, 6), border_radius=3)
-        t_spd = (speed_mult - SPEED_MIN) / float(SPEED_MAX - SPEED_MIN)
+        t_spd = max(0.0, min(1.0, (speed_mult - SPEED_MIN) / float(SPEED_MAX - SPEED_MIN)))
         thumb_x = int(round(sx_a + t_spd * (sx_b - sx_a)))
         if thumb_x > sx_a:
             pygame.draw.rect(screen, CYAN, (sx_a, sy_rail - 3, thumb_x - sx_a, 6), border_radius=3)

@@ -12,7 +12,7 @@ An interactive Python + Pygame simulation that visualizes **feature scaling**, *
 git clone [https://github.com/](https://github.com/)<your-username>/neuro-racers.git
 cd neuro-racers
 pip install -r requirements.txt
-python neuro_racers.py
+python race_car_rl_simulator.py
 ```
 ![Alt text](assets/image.jpeg)
 ---
